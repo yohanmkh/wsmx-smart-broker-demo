@@ -1,0 +1,18 @@
+flowchart LR
+  subgraph IMM["WSMX Internal Memory Model"]
+    subgraph SHIP["Shipping Ontology"]
+      Address["Address"]
+      City["City"]
+      Address --> City
+    end
+
+    subgraph FIN["Finance Ontology"]
+      Currency["Currency"]
+      SAR["SAR"]
+      USD["USD"]
+      Currency --> SAR
+      Currency --> USD
+    end
+  end
+
+  City -. "Data Mediator (Axiom) / Mediation Bridge" .-> Currency

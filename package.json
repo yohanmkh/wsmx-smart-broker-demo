@@ -1,0 +1,9 @@
+{
+  "name": "wsmx-smart-broker-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WSMX Smart Broker simulation + ontology visualization + presentation script",
+  "scripts": {
+    "validate": "bash scripts/validate.sh"
+  }
+}

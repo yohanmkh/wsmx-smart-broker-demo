@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WSMX Smart Broker Simulation</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111b34;
+      --panel-2:#172345;
+      --text:#e8ecff;
+      --muted:#9fb0df;
+      --accent:#38bdf8;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --line:#33416f;
+      --glow:rgba(56,189,248,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #1b2a55 0%, var(--bg) 38%);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{
+      max-width:1100px;
+      margin:36px auto;
+      padding:0 16px 32px;
+    }
+    h1{
+      margin:0 0 8px;
+      font-size:1.7rem;
+      letter-spacing:.3px;
+    }
+    .subtitle{
+      color:var(--muted);
+      margin-bottom:20px;
+    }
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+    input, button{
+      border:none;
+      border-radius:10px;
+      padding:11px 14px;
+      font-size:.95rem;
+    }
+    input{
+      background:var(--panel);
+      color:var(--text);
+      border:1px solid var(--line);
+      min-width:220px;
+    }
+    button{
+      background:linear-gradient(135deg, #2563eb, #06b6d4);
+      color:white;
+      cursor:pointer;
+      font-weight:600;
+    }
+    button:hover{filter:brightness(1.08)}
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap:12px;
+    }
+    .card{
+      background:linear-gradient(180deg, var(--panel), var(--panel-2));
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:14px;
+      min-height:260px;
+      box-shadow:0 6px 16px rgba(0,0,0,.25);
+      position:relative;
+      overflow:hidden;
+      transition:border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+    }
+    .card.active{
+      border-color:var(--accent);
+      box-shadow:0 0 0 1px rgba(56,189,248,.35), 0 0 28px var(--glow), 0 10px 22px rgba(0,0,0,.35);
+      transform:translateY(-2px);
+    }
+    .card.done{
+      border-color:#2dd4bf;
+    }
+    .card h2{
+      margin:0 0 8px;
+      font-size:1rem;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+    }
+    .badge{
+      font-size:.72rem;
+      color:#0f172a;
+      background:var(--accent);
+      border-radius:999px;
+      padding:3px 8px;
+      font-weight:700;
+    }
+    .progress-track{
+      width:100%;
+      height:8px;
+      border-radius:999px;
+      background:#0b1228;
+      border:1px solid #2a3968;
+      overflow:hidden;
+      margin:12px 0 10px;
+    }
+    .progress-fill{
+      height:100%;
+      width:0;
+      background:linear-gradient(90deg, #0ea5e9, #22d3ee);
+      box-shadow:0 0 14px rgba(34,211,238,.55);
+      transition:width .45s ease;
+    }
+    .muted{color:var(--muted); font-size:.88rem}
+    .list{
+      margin-top:10px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      font-size:.9rem;
+      line-height:1.35;
+    }
+    .item{
+      background:#0f1630;
+      border:1px solid #253056;
+      border-radius:10px;
+      padding:8px 10px;
+    }
+    .ok{color:var(--good)}
+    .warn{color:var(--warn)}
+    .error{color:var(--bad)}
+    pre{
+      margin:8px 0 0;
+      background:#0a1024;
+      border:1px solid #23305a;
+      border-radius:10px;
+      padding:10px;
+      overflow:auto;
+      color:#d8e2ff;
+      font-size:.8rem;
+    }
+    .footer{
+      margin-top:14px;
+      color:var(--muted);
+      font-size:.82rem;
+    }
+    @media (max-width:980px){
+      .grid{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width:640px){
+      .grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>WSMX Smart Broker — Bridge from Theory to Practice</h1>
+    <div class="subtitle">
+      Pipeline: <strong>Discovery → Selection → Mediation → Execution</strong>
+    </div>
+
+    <div class="controls">
+      <input id="goalInput" value="Riyadh" placeholder="Enter destination goal (e.g., Riyadh)" />
+      <button id="runBtn">Run Smart Broker</button>
+    </div>
+
+    <div class="grid">
+      <section class="card" id="discoveryCard">
+        <h2>Discovery <span class="badge">Goal Match</span></h2>
+        <div class="muted">Find services matching requested destination.</div>
+        <div class="progress-track"><div id="discoveryBar" class="progress-fill"></div></div>
+        <div class="list" id="discoveryOut"></div>
+      </section>
+
+      <section class="card" id="selectionCard">
+        <h2>Selection <span class="badge">Best Score</span></h2>
+        <div class="muted">
+          Formula: <code>Score = Price × 0.7 + Duration × 0.3</code> (lower is better)
+        </div>
+        <div class="progress-track"><div id="selectionBar" class="progress-fill"></div></div>
+        <div class="list" id="selectionOut"></div>
+      </section>
+
+      <section class="card" id="mediationCard">
+        <h2>Mediation <span class="badge">XML → JSON</span></h2>
+        <div class="muted">Semantic mapping aligns message format and meaning.</div>
+        <div class="progress-track"><div id="mediationBar" class="progress-fill"></div></div>
+        <div class="list" id="mediationOut"></div>
+      </section>
+
+      <section class="card" id="executionCard">
+        <h2>Execution <span class="badge">Invoker</span></h2>
+        <div class="muted">Invoke selected service with mediated payload.</div>
+        <div class="progress-track"><div id="executionBar" class="progress-fill"></div></div>
+        <div class="list" id="executionOut"></div>
+      </section>
+    </div>
+
+    <div class="footer">
+      Tip for demo: change destination to <strong>Riyadh</strong>, <strong>Dubai</strong>, or <strong>Jeddah</strong>.
+    </div>
+  </div>
+
+  <script>
+    const flights = [
+      { id: "F1", provider: "SkyArabia", destination: "Riyadh", price: 620, duration: 2.1, format: "XML" },
+      { id: "F2", provider: "GulfWings", destination: "Riyadh", price: 540, duration: 2.8, format: "JSON" },
+      { id: "F3", provider: "NajdAir", destination: "Dubai",  price: 480, duration: 2.0, format: "XML"  },
+      { id: "F4", provider: "DesertJet", destination: "Riyadh", price: 590, duration: 2.3, format: "XML" },
+      { id: "F5", provider: "HejazFly", destination: "Jeddah", price: 410, duration: 1.6, format: "JSON" }
+    ];
+
+    const discoveryOut = document.getElementById("discoveryOut");
+    const selectionOut = document.getElementById("selectionOut");
+    const mediationOut = document.getElementById("mediationOut");
+    const executionOut = document.getElementById("executionOut");
+    const stageCards = {
+      discovery: document.getElementById("discoveryCard"),
+      selection: document.getElementById("selectionCard"),
+      mediation: document.getElementById("mediationCard"),
+      execution: document.getElementById("executionCard")
+    };
+    const stageBars = {
+      discovery: document.getElementById("discoveryBar"),
+      selection: document.getElementById("selectionBar"),
+      mediation: document.getElementById("mediationBar"),
+      execution: document.getElementById("executionBar")
+    };
+
+    function setStage(stage, pct, state = "active"){
+      const card = stageCards[stage];
+      const bar = stageBars[stage];
+      if (!card || !bar) return;
+      if (state === "active") {
+        card.classList.add("active");
+        card.classList.remove("done");
+      }
+      if (state === "done") {
+        card.classList.remove("active");
+        card.classList.add("done");
+      }
+      bar.style.width = `${pct}%`;
+    }
+
+    function clearPanels() {
+      discoveryOut.innerHTML = "";
+      selectionOut.innerHTML = "";
+      mediationOut.innerHTML = "";
+      executionOut.innerHTML = "";
+      Object.keys(stageBars).forEach(stage => {
+        stageCards[stage].classList.remove("active", "done");
+        stageBars[stage].style.width = "0%";
+      });
+    }
+
+    function item(html){ return `<div class="item">${html}</div>`; }
+
+    function parseXmlFlight(xmlString){
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xmlString, "application/xml");
+      const get = tag => xmlDoc.querySelector(tag)?.textContent ?? "";
+      return {
+        flightId: get("flightId"),
+        to: get("to"),
+        cost: Number(get("cost")),
+        timeHours: Number(get("timeHours")),
+        airline: get("airline")
+      };
+    }
+
+    function runSmartBroker(){
+      clearPanels();
+      const goal = document.getElementById("goalInput").value.trim();
+      if (!goal){
+        discoveryOut.innerHTML = item(`<span class="error">Please enter a destination goal.</span>`);
+        return;
+      }
+
+      // 1) Discovery
+      setStage("discovery", 35, "active");
+      const discovered = flights.filter(f => f.destination.toLowerCase() === goal.toLowerCase());
+      if (!discovered.length){
+        setStage("discovery", 100, "done");
+        discoveryOut.innerHTML = item(`<span class="warn">No services discovered for destination: <b>${goal}</b></span>`);
+        selectionOut.innerHTML = item(`<span class="warn">Selection skipped.</span>`);
+        mediationOut.innerHTML = item(`<span class="warn">Mediation skipped.</span>`);
+        executionOut.innerHTML = item(`<span class="warn">Execution skipped.</span>`);
+        return;
+      }
+      setStage("discovery", 100, "done");
+
+      discoveryOut.innerHTML = discovered.map(f => item(
+        `<b>${f.id}</b> • ${f.provider}<br>
+         Destination: ${f.destination}, Price: ${f.price} SAR, Duration: ${f.duration}h, Format: ${f.format}`
+      )).join("");
+
+      // 2) Selection (weighted score)
+      setStage("selection", 45, "active");
+      const scored = discovered.map(f => ({
+        ...f,
+        score: +(f.price * 0.7 + f.duration * 0.3).toFixed(2)
+      })).sort((a,b)=>a.score-b.score);
+
+      const best = scored[0];
+      setStage("selection", 100, "done");
+      selectionOut.innerHTML = scored.map((f, i) => item(
+        `${i===0 ? '<span class="ok"><b>Selected</b></span> ' : ''}<b>${f.id}</b> → Score = ${f.score}
+         <br><span class="muted">(${f.price}×0.7 + ${f.duration}×0.3)</span>`
+      )).join("");
+
+      // 3) Mediation XML -> JSON via semantic mapping
+      setStage("mediation", 55, "active");
+      let mediatedPayload;
+
+      const semanticMap = {
+        flightId: "id",
+        to: "destination",
+        cost: "priceSAR",
+        timeHours: "durationHours",
+        airline: "provider"
+      };
+
+      if (best.format === "XML"){
+        const xmlPayload = `
+<flightOffer>
+  <flightId>${best.id}</flightId>
+  <to>${best.destination}</to>
+  <cost>${best.price}</cost>
+  <timeHours>${best.duration}</timeHours>
+  <airline>${best.provider}</airline>
+</flightOffer>`.trim();
+
+        const parsed = parseXmlFlight(xmlPayload);
+        mediatedPayload = {
+          [semanticMap.flightId]: parsed.flightId,
+          [semanticMap.to]: parsed.to,
+          [semanticMap.cost]: parsed.cost,
+          [semanticMap.timeHours]: parsed.timeHours,
+          [semanticMap.airline]: parsed.airline
+        };
+
+        mediationOut.innerHTML = item(`
+          <b>Input (XML Service)</b>
+          <pre>${xmlPayload.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</pre>
+        `) + item(`
+          <b>Semantic Mapping</b><br>
+          flightId→id, to→destination, cost→priceSAR, timeHours→durationHours, airline→provider
+        `) + item(`
+          <b>Output (JSON Canonical Model)</b>
+          <pre>${JSON.stringify(mediatedPayload, null, 2)}</pre>
+        `);
+      } else {
+        mediatedPayload = {
+          id: best.id,
+          destination: best.destination,
+          priceSAR: best.price,
+          durationHours: best.duration,
+          provider: best.provider
+        };
+        mediationOut.innerHTML = item(`<span class="ok">Service already JSON. Semantic alignment confirmed.</span>
+          <pre>${JSON.stringify(mediatedPayload, null, 2)}</pre>`);
+      }
+      setStage("mediation", 100, "done");
+
+      // 4) Execution
+      setStage("execution", 60, "active");
+      const confirmationId = "INV-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      executionOut.innerHTML = item(`
+        <span class="ok"><b>Success:</b> Invoker executed booking workflow.</span><br>
+        Confirmation: <b>${confirmationId}</b><br>
+        Service: <b>${best.provider}</b> (${best.id}) to <b>${best.destination}</b>
+      `);
+      setStage("execution", 100, "done");
+    }
+
+    document.getElementById("runBtn").addEventListener("click", runSmartBroker);
+    runSmartBroker(); // auto-run on load
+  </script>
+</body>
+</html>
